@@ -1,0 +1,91 @@
+name: Build BubbleAnything LSPosed APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build & Sign LSPosed Module APK
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -n 1)
+          PLAT=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -n 1)
+          echo "Using build-tools: $BT"
+          echo "Using platform: $PLAT"
+
+          rm -rf build
+          mkdir -p build/stub_classes build/app_classes build/dex
+
+          # 1) Compile resources & package manifest + assets/xposed_init
+          "$BT/aapt2" compile --dir res -o build/res.zip
+          "$BT/aapt2" link \
+            -I "$PLAT/android.jar" \
+            --manifest AndroidManifest.xml \
+            -A assets \
+            --min-sdk-version 30 \
+            --target-sdk-version 35 \
+            -o build/base.apk \
+            build/res.zip
+
+          # 2) Compile compile-only Xposed stubs into stubs.jar
+          javac --release 11 \
+            -cp "$PLAT/android.jar" \
+            -d build/stub_classes \
+            $(find stubs -name '*.java')
+          jar cf build/stubs.jar -C build/stub_classes .
+
+          # 3) Compile module source against Android SDK + Xposed stubs
+          javac --release 11 \
+            -cp "$PLAT/android.jar:build/stubs.jar" \
+            -d build/app_classes \
+            $(find src -name '*.java')
+
+          # 4) Convert ONLY module classes to classes.dex (never bundle stubs)
+          "$BT/d8" \
+            --min-api 30 \
+            --lib "$PLAT/android.jar" \
+            --classpath build/stubs.jar \
+            --output build/dex \
+            $(find build/app_classes -name '*.class')
+
+          # 5) Inject classes.dex into APK and align
+          cp build/base.apk build/unsigned.apk
+          (cd build/dex && zip -j -u ../unsigned.apk classes.dex)
+          "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
+
+          # 6) Sign APK (v1 + v2 + v3)
+          keytool -genkeypair -v -keystore build/module.jks \
+            -storepass android -keypass android \
+            -alias bubblehook -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=BubbleAnything, OU=LSPosed, O=Custom, L=NA, ST=NA, C=US"
+
+          "$BT/apksigner" sign \
+            --ks build/module.jks \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out BubbleAnythingEnabler-v1.0.apk \
+            build/aligned.apk
+
+          rm -f BubbleAnythingEnabler-v1.0.apk.idsig
+          "$BT/apksigner" verify --verbose BubbleAnythingEnabler-v1.0.apk
+          "$BT/aapt2" dump badging BubbleAnythingEnabler-v1.0.apk
+          unzip -l BubbleAnythingEnabler-v1.0.apk
+          ls -lh BubbleAnythingEnabler-v1.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BubbleAnythingEnabler-v1.0
+          path: BubbleAnythingEnabler-v1.0.apk
