@@ -1,4 +1,4 @@
-name: Build BubbleAnything LSPosed APK
+name: Build PhoneBubbles Unified APK
 
 on:
   workflow_dispatch:
@@ -65,8 +65,8 @@ jobs:
           # 6) Sign APK (v1 + v2 + v3)
           keytool -genkeypair -v -keystore build/module.jks \
             -storepass android -keypass android \
-            -alias bubblehook -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=BubbleAnything, OU=LSPosed, O=Custom, L=NA, ST=NA, C=US"
+            -alias phonebubbles -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=PhoneBubblesUnified, OU=LSPosed, O=Custom, L=NA, ST=NA, C=US"
 
           "$BT/apksigner" sign \
             --ks build/module.jks \
@@ -75,17 +75,17 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out BubbleAnythingEnabler-v1.0.apk \
+            --out PhoneBubblesUnified-v2.0.apk \
             build/aligned.apk
 
-          rm -f BubbleAnythingEnabler-v1.0.apk.idsig
-          "$BT/apksigner" verify --verbose BubbleAnythingEnabler-v1.0.apk
-          "$BT/aapt2" dump badging BubbleAnythingEnabler-v1.0.apk
-          unzip -l BubbleAnythingEnabler-v1.0.apk
-          ls -lh BubbleAnythingEnabler-v1.0.apk
+          rm -f PhoneBubblesUnified-v2.0.apk.idsig
+          "$BT/apksigner" verify --verbose PhoneBubblesUnified-v2.0.apk
+          "$BT/aapt2" dump badging PhoneBubblesUnified-v2.0.apk
+          unzip -l PhoneBubblesUnified-v2.0.apk
+          ls -lh PhoneBubblesUnified-v2.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BubbleAnythingEnabler-v1.0
-          path: BubbleAnythingEnabler-v1.0.apk
+          name: PhoneBubblesUnified-v2.0
+          path: PhoneBubblesUnified-v2.0.apk

@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tablet.bubbleanything"
-    android:versionCode="1"
-    android:versionName="1.0">
+    package="com.tablet.phonebubbles.unified"
+    android:versionCode="2"
+    android:versionName="2.0">
 
     <application
-        android:label="BubbleAnything Enabler"
+        android:label="Phone Bubbles Unified"
         android:hasCode="true">
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Overrides disableBubbleAnythingDesktopWindowing to enable Android 17 App Bubbles alongside Desktop Windowing on tablets." />
+            android:value="Enables Android 17 App Bubbles in Pixel Launcher &amp; Trebuchet and forces floating phone-style BubbleStackView on tablets." />
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
